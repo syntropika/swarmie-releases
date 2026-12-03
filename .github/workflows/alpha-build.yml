@@ -182,8 +182,10 @@ jobs:
           tool: wasm-bindgen@${{ steps.tools.outputs.wasm_bindgen }}
       - name: Prepare the encrypted transfer
         run: bun scripts/alpha-build.ts initialize
-      - name: Build the selected revision with private logs
+      - name: Test and build the selected revision with private logs
         id: compile
+        env:
+          RUST_VERSION: ${{ steps.tools.outputs.rust }}
         run: bun scripts/alpha-build.ts build
       - name: Encrypt the verified build outputs
         id: seal

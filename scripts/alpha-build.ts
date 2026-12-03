@@ -238,8 +238,27 @@ async function build(): Promise<void> {
   const { version, target, sourceSha } = request();
   const state = stateDirectory();
   const root = sourceDirectory();
+  const rust = toolPin(environment("RUST_VERSION"));
+  const tests = ["--", "cargo", `+${rust}`, "test", "--locked", "--release"];
   const log = await open(nodePath.join(state, "build.log"), "wx", 0o600);
   try {
+    await log.appendFile("Run native CLI tests.\n");
+    await command(
+      "just",
+      ["rust-xtask", "cli", "profile", "alpha", ...tests, "-p", "swarmie-cli", "--lib", "--bin", "swarmie"],
+      root,
+      log,
+    );
+    if (target.desktop) {
+      await log.appendFile("Run native Desktop runtime tests.\n");
+      await command(
+        "just",
+        ["rust-xtask", "desktop", "profile", "alpha", ...tests, "-p", "swarmie-desktop-runtime", "--lib"],
+        root,
+        log,
+      );
+    }
+    await log.appendFile("Build release artifacts.\n");
     await command("just", ["cli-release-build", version, "alpha", sourceSha], root, log);
     requireValue(
       execute([cliOutput(root, target.system), "--version"]).toString().trim() === `swarmie ${version}`,

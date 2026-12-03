@@ -57,8 +57,13 @@ App on the private `syntropika/swarmie` repository with Contents read
 permission. The workflow requests an installation token for that repository and
 revokes it after checkout.
 
-The matrix builds the CLI for Linux, Windows and macOS on x64 and arm64.
-It builds Desktop on Linux x64, Windows x64, macOS x64 and macOS arm64.
+The matrix runs the CLI library and executable tests on Linux, Windows and
+macOS for x64 and arm64. Linux x64, Windows x64, macOS x64 and macOS arm64
+also run the Desktop runtime library tests. The jobs run these targeted tests
+in the release profile before building the CLI and Desktop release outputs.
+The private coordinator runs the shared test suite.
+
 Each job uploads its encrypted manifest, CLI binary and build log. Desktop jobs
-also upload the encrypted archive used for private packaging. The ciphertext
-expires after one day.
+also upload the encrypted archive used for private packaging. A failed test or
+build uploads its encrypted diagnostic log and request manifest separately.
+The ciphertext expires after one day.
