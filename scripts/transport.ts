@@ -15,6 +15,34 @@ const archives = new Map([
     },
   ],
   [
+    "linux-arm64",
+    {
+      name: "linux-arm64.tar.gz",
+      sha256: "2d6f8a8c3eb30f365103993601a71fce71e57eeccf6a4c43c42192f899eab436",
+    },
+  ],
+  [
+    "darwin-x64",
+    {
+      name: "darwin-amd64.tar.gz",
+      sha256: "1e85787809b37cd1917f67029f47f47ee9c9940545beb1f60e08ee5feac3fade",
+    },
+  ],
+  [
+    "darwin-arm64",
+    {
+      name: "darwin-arm64.tar.gz",
+      sha256: "4df1e454ac5385da12332df159e74c1c834cd59aac80dc084d0dcac3a9ce4876",
+    },
+  ],
+  [
+    "win32-arm64",
+    {
+      name: "windows-arm64.zip",
+      sha256: "30ba340886f9841ba92b6b53c486356ba80d6f8646894e7397cce73d7b5d22a3",
+    },
+  ],
+  [
     "win32-x64",
     {
       name: "windows-amd64.zip",
@@ -55,9 +83,31 @@ function age(tools: string, name: string, args: string[], input?: string): Buffe
   return execute([nodePath.join(nodePath.resolve(tools), "age", name + suffix), ...args], input);
 }
 
+export function encryptFile(
+  tools: string,
+  recipient: string,
+  input: string,
+  output: string,
+): void {
+  const name = process.platform === "win32" ? "age.exe" : "age";
+  execute(
+    [
+      nodePath.join(nodePath.resolve(tools), "age", name),
+      "--encrypt",
+      "--recipient",
+      recipient,
+      "--output",
+      output,
+      input,
+    ],
+    undefined,
+    10 * 60_000,
+  );
+}
+
 export async function install(directory: string): Promise<void> {
   const archive = archives.get(`${process.platform}-${process.arch}`);
-  requireValue(archive !== undefined, "This test requires Linux x64 or Windows x64.");
+  requireValue(archive !== undefined, "The current platform has no pinned age archive.");
   const url = `https://github.com/FiloSottile/age/releases/download/v${version}/age-v${version}-${archive.name}`;
   const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   requireValue(response.ok, "The age download failed.");

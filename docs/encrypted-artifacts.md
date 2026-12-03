@@ -42,3 +42,23 @@ keys and modified ciphertext. Test files and keys are removed after each test.
 
 This test does not qualify an application build, signing or release publication.
 The first hosted run is required to qualify the Windows workflow.
+
+
+## Build alpha clients
+
+The private coordinator dispatches `alpha-build.yml` with the request ID, the
+exact current `develop` commit, the alpha version and the public age recipient.
+The same actor allowlist authorizes the alpha job.
+
+Restrict the `alpha-build-source` GitHub environment to the `main` branch.
+Set `SWARMIE_SOURCE_APP_CLIENT_ID` as an environment variable and
+`SWARMIE_SOURCE_APP_PRIVATE_KEY` as an environment secret. Install this GitHub
+App on the private `syntropika/swarmie` repository with Contents read
+permission. The workflow requests an installation token for that repository and
+revokes it after checkout.
+
+The matrix builds the CLI for Linux, Windows and macOS on x64 and arm64.
+It builds Desktop on Linux x64, Windows x64, macOS x64 and macOS arm64.
+Each job uploads its encrypted manifest, CLI binary and build log. Desktop jobs
+also upload the encrypted archive used for private packaging. The ciphertext
+expires after one day.
