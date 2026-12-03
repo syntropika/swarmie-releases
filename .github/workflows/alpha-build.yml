@@ -100,34 +100,24 @@ jobs:
           no-cache: true
       - name: Authorize the alpha request
         run: bun scripts/alpha-build.ts authorize
-      - name: Create a read-only source token
-        id: source-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.SWARMIE_SOURCE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.SWARMIE_SOURCE_APP_PRIVATE_KEY }}
-          owner: syntropika
-          repositories: swarmie
-          permission-contents: read
-          skip-token-revoke: true
-      - name: Verify the private develop revision
+      - name: Require the read-only source deploy key
         env:
-          SWARMIE_SOURCE_TOKEN: ${{ steps.source-token.outputs.token }}
-        run: bun scripts/alpha-build.ts verify-source
-      - name: Check out the exact private commit
+          SWARMIE_SOURCE_DEPLOY_KEY: ${{ secrets.SWARMIE_SOURCE_DEPLOY_KEY }}
+        run: |
+          test -n "$SWARMIE_SOURCE_DEPLOY_KEY" || {
+            echo 'Configure SWARMIE_SOURCE_DEPLOY_KEY in alpha-build-source.' >&2
+            exit 1
+          }
+      - name: Check out private develop with the read-only deploy key
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: syntropika/swarmie
-          ref: ${{ inputs.source_sha }}
+          ref: refs/heads/develop
           path: source
-          token: ${{ steps.source-token.outputs.token }}
+          ssh-key: ${{ secrets.SWARMIE_SOURCE_DEPLOY_KEY }}
+          ssh-strict: true
           persist-credentials: false
           show-progress: false
-      - name: Revoke the read-only installation token
-        if: always() && steps.source-token.outputs.token != ''
-        env:
-          SWARMIE_SOURCE_TOKEN: ${{ steps.source-token.outputs.token }}
-        run: bun scripts/alpha-build.ts revoke-source
       - name: Read tool pins from the exact source revision
         id: tools
         run: bun scripts/alpha-build.ts configure

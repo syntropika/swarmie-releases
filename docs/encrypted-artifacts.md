@@ -51,11 +51,11 @@ exact current `develop` commit, the alpha version and the public age recipient.
 The same actor allowlist authorizes the alpha job.
 
 Restrict the `alpha-build-source` GitHub environment to the `main` branch.
-Set `SWARMIE_SOURCE_APP_CLIENT_ID` as an environment variable and
-`SWARMIE_SOURCE_APP_PRIVATE_KEY` as an environment secret. Install this GitHub
-App on the private `syntropika/swarmie` repository with Contents read
-permission. The workflow requests an installation token for that repository and
-revokes it after checkout.
+Register a read-only SSH deploy key on the private `syntropika/swarmie`
+repository. Set its private half as the `SWARMIE_SOURCE_DEPLOY_KEY`
+environment secret. The workflow fetches `develop` over SSH, checks that
+its head matches the requested SHA and releases the checkout credentials
+before the build.
 
 The matrix runs the CLI library and executable tests on Linux, Windows and
 macOS for x64 and arm64. Linux x64, Windows x64, macOS x64 and macOS arm64

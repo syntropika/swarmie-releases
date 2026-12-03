@@ -16,7 +16,6 @@ import nodePath from "node:path";
 
 import { authorize, encryptFile, execute, install, requireValue } from "./transport.ts";
 
-const sourceRepository = "syntropika/swarmie";
 const mib = 1024 * 1024;
 const maximum = { cli: 512 * mib, log: 32 * mib, desktop: 3 * 1024 * mib };
 const platformTargets = new Map([
@@ -74,37 +73,6 @@ function stateDirectory(): string {
   return nodePath.join(temporary, `alpha-build-${runId}-${attempt}`);
 }
 
-async function github(method: "GET" | "DELETE", endpoint: string): Promise<Response> {
-  const result = await fetch(`https://api.github.com/${endpoint}`, {
-    method,
-    headers: {
-      authorization: `Bearer ${environment("SWARMIE_SOURCE_TOKEN")}`,
-      accept: "application/vnd.github+json",
-      "x-github-api-version": "2026-03-10",
-    },
-    redirect: "error",
-    signal: AbortSignal.timeout(30_000),
-  });
-  requireValue(result.ok, "The read-only source operation failed.");
-  return result;
-}
-
-async function verifySourceBranch(): Promise<void> {
-  const { sourceSha } = request();
-  const response = await github("GET", `repos/${sourceRepository}/branches/develop`);
-  const result: unknown = await response.json();
-  requireValue(
-    typeof result === "object" &&
-      result !== null &&
-      "commit" in result &&
-      typeof result.commit === "object" &&
-      result.commit !== null &&
-      "sha" in result.commit &&
-      result.commit.sha === sourceSha,
-    "The requested commit is not the current private develop revision.",
-  );
-}
-
 function sourceDirectory(): string {
   return nodePath.join(environment("GITHUB_WORKSPACE"), "source");
 }
@@ -127,7 +95,7 @@ async function configure(): Promise<void> {
   const { sourceSha } = request();
   requireValue(
     execute(["git", "-C", root, "rev-parse", "HEAD"]).toString().trim() === sourceSha,
-    "The checked out source does not match the request.",
+    "The requested commit is not the current private develop revision.",
   );
   const configuration: unknown = Bun.TOML.parse(await readFile(nodePath.join(root, "mise.toml"), "utf8"));
   requireValue(
@@ -352,12 +320,6 @@ async function main(): Promise<void> {
   switch (Bun.argv[2]) {
     case "authorize":
       request();
-      return;
-    case "verify-source":
-      await verifySourceBranch();
-      return;
-    case "revoke-source":
-      await github("DELETE", "installation/token");
       return;
     case "configure":
       await configure();
