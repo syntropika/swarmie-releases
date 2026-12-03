@@ -23,9 +23,13 @@ const archives = new Map([
   ],
 ]);
 
+class TransportError extends Error {
+  override name = "TransportError";
+}
+
 export function requireValue(condition: boolean, message: string): asserts condition {
   if (!condition) {
-    throw new Error(message);
+    throw new TransportError(message);
   }
 }
 
@@ -66,7 +70,11 @@ export async function install(directory: string): Promise<void> {
   await mkdir(directory, { mode: 0o700 });
   const path = nodePath.join(directory, archive.name);
   await writeFile(path, bytes, { flag: "wx", mode: 0o600 });
-  execute(["tar", "-xf", path, "-C", directory]);
+  const extractor =
+    process.platform === "win32"
+      ? nodePath.join(environment("SystemRoot"), "System32", "tar.exe")
+      : "tar";
+  execute([extractor, "-xf", path, "-C", directory]);
   requireValue(
     age(directory, "age", ["--version"]).toString().trim() === `v${version}`,
     "Invalid age version.",
@@ -245,8 +253,12 @@ async function main(): Promise<void> {
 if (import.meta.main) {
   try {
     await main();
-  } catch {
-    console.error("The encrypted artifact transport operation failed.");
+  } catch (error) {
+    console.error(
+      error instanceof TransportError
+        ? error.message
+        : "The encrypted artifact transport operation failed.",
+    );
     process.exitCode = 1;
   }
 }
