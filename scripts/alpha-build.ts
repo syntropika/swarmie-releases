@@ -236,9 +236,11 @@ async function build(): Promise<void> {
       "The native CLI reported a different version.",
     );
     if (target.desktop) {
-      console.log("Build the Desktop release.");
-      await log.appendFile("Build the Desktop release.\n");
+      console.log("Install Desktop frontend dependencies.");
+      await log.appendFile("Install Desktop frontend dependencies.\n");
       await command("bun", ["install", "--frozen-lockfile"], root, log);
+      console.log("Build the Desktop application.");
+      await log.appendFile("Build the Desktop application.\n");
       await command("just", ["rust-xtask", "desktop", "prepare", `v${version}`], root, log);
       await command(
         "just",
@@ -246,6 +248,8 @@ async function build(): Promise<void> {
         root,
         log,
       );
+      console.log("Archive the Desktop application.");
+      await log.appendFile("Archive the Desktop application.\n");
       await packageDesktop(root, nodePath.join(state, "desktop.tar.gz"), log);
     }
   } catch (error) {

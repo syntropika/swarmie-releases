@@ -38,7 +38,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.run_attempt == 1
     environment: alpha-build-source
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.target == 'win-x64' && 120 || 90 }}
+    timeout-minutes: ${{ matrix.target == 'win-x64' && 135 || 90 }}
     env:
       CI: "true"
       CARGO_INCREMENTAL: "0"
@@ -133,6 +133,19 @@ jobs:
                          libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2t64)
           fi
           sudo -n apt-get install -y --no-install-recommends "${packages[@]}"
+      - name: Install the WebAssembly C toolchain on macOS
+        if: runner.os == 'macOS' && matrix.desktop
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          brew install llvm
+          llvm_bin="$(brew --prefix llvm)/bin"
+          printf '%s\n' 'int wasm_probe(void) { return 0; }' |
+            "$llvm_bin/clang" --target=wasm32-unknown-unknown -x c -c -o /dev/null -
+          {
+            echo "CC_wasm32_unknown_unknown=$llvm_bin/clang"
+            echo "AR_wasm32_unknown_unknown=$llvm_bin/llvm-ar"
+          } >> "$GITHUB_ENV"
       - name: Install pinned native Rust toolchain
         env:
           RUST_VERSION: ${{ steps.tools.outputs.rust }}
@@ -181,6 +194,7 @@ jobs:
         run: bun scripts/alpha-build.ts initialize
       - name: Test and build the selected revision with private logs
         id: compile
+        timeout-minutes: ${{ matrix.target == 'win-x64' && 130 || 90 }}
         env:
           RUST_VERSION: ${{ steps.tools.outputs.rust }}
         run: bun scripts/alpha-build.ts build
@@ -197,10 +211,10 @@ jobs:
           compression-level: 0
       - name: Encrypt diagnostic logs
         id: seal-failure
-        if: failure() && (steps.compile.outcome == 'failure' || steps.seal.outcome == 'failure')
+        if: always() && (steps.compile.outcome == 'failure' || steps.compile.outcome == 'cancelled' || steps.seal.outcome == 'failure')
         run: bun scripts/alpha-build.ts seal-failure
       - name: Upload encrypted diagnostics
-        if: failure() && steps.seal-failure.outcome == 'success'
+        if: always() && steps.seal-failure.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: encrypted-alpha-failure-${{ inputs.request_id }}-${{ matrix.target }}
