@@ -210,6 +210,7 @@ async function build(): Promise<void> {
   const tests = ["--", "cargo", `+${rust}`, "test", "--locked", "--release"];
   const log = await open(nodePath.join(state, "build.log"), "wx", 0o600);
   try {
+    console.log("Run native CLI tests.");
     await log.appendFile("Run native CLI tests.\n");
     await command(
       "just",
@@ -218,6 +219,7 @@ async function build(): Promise<void> {
       log,
     );
     if (target.desktop) {
+      console.log("Run native Desktop runtime tests.");
       await log.appendFile("Run native Desktop runtime tests.\n");
       await command(
         "just",
@@ -226,13 +228,16 @@ async function build(): Promise<void> {
         log,
       );
     }
-    await log.appendFile("Build release artifacts.\n");
+    console.log("Build the CLI release.");
+    await log.appendFile("Build the CLI release.\n");
     await command("just", ["cli-release-build", version, "alpha", sourceSha], root, log);
     requireValue(
       execute([cliOutput(root, target.system), "--version"]).toString().trim() === `swarmie ${version}`,
       "The native CLI reported a different version.",
     );
     if (target.desktop) {
+      console.log("Build the Desktop release.");
+      await log.appendFile("Build the Desktop release.\n");
       await command("bun", ["install", "--frozen-lockfile"], root, log);
       await command("just", ["rust-xtask", "desktop", "prepare", `v${version}`], root, log);
       await command(
