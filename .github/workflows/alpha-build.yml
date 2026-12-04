@@ -153,8 +153,15 @@ jobs:
           fi
           rustc "+$RUST_VERSION" --version --verbose | grep -Fx "host: $RUST_HOST"
       - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b # v3
+        if: matrix.target != 'win-arm64'
         with:
           just-version: ${{ steps.tools.outputs.just }}
+      - name: Install native just on Windows ARM64
+        if: matrix.target == 'win-arm64'
+        uses: taiki-e/install-action@68a389c788b2cd04016ce8c80ee23b80d2ab3d68 # v2
+        with:
+          tool: just@${{ steps.tools.outputs.just }}
+          fallback: none
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: matrix.desktop
         with:
