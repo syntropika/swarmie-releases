@@ -38,7 +38,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.run_attempt == 1
     environment: alpha-build-source
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.target == 'win-x64' && 135 || 90 }}
+    timeout-minutes: ${{ matrix.extended_timeout && 135 || 90 }}
     env:
       CI: "true"
       CARGO_INCREMENTAL: "0"
@@ -69,6 +69,7 @@ jobs:
             rust_host: x86_64-pc-windows-msvc
             arch: x64
             desktop: true
+            extended_timeout: true
           - target: win-arm64
             runner: windows-11-arm
             rust_host: aarch64-pc-windows-msvc
@@ -79,6 +80,7 @@ jobs:
             rust_host: x86_64-apple-darwin
             arch: x64
             desktop: true
+            extended_timeout: true
           - target: osx-arm64
             runner: macos-26
             rust_host: aarch64-apple-darwin
@@ -194,7 +196,7 @@ jobs:
         run: bun scripts/alpha-build.ts initialize
       - name: Test and build the selected revision with private logs
         id: compile
-        timeout-minutes: ${{ matrix.target == 'win-x64' && 130 || 90 }}
+        timeout-minutes: ${{ matrix.extended_timeout && 130 || 90 }}
         env:
           RUST_VERSION: ${{ steps.tools.outputs.rust }}
         run: bun scripts/alpha-build.ts build
