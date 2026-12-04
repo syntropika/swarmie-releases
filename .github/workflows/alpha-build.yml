@@ -38,7 +38,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.run_attempt == 1
     environment: alpha-build-source
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.target == 'win-x64' && 120 || 90 }}
     env:
       CI: "1"
       CARGO_INCREMENTAL: "0"
