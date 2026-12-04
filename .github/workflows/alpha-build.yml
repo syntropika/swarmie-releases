@@ -38,7 +38,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.run_attempt == 1
     environment: alpha-build-source
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.extended_timeout && 135 || 90 }}
+    timeout-minutes: ${{ matrix.extended_timeout && 185 || 90 }}
     env:
       CI: "true"
       CARGO_INCREMENTAL: "0"
@@ -196,7 +196,7 @@ jobs:
         run: bun scripts/alpha-build.ts initialize
       - name: Test and build the selected revision with private logs
         id: compile
-        timeout-minutes: ${{ matrix.extended_timeout && 130 || 90 }}
+        timeout-minutes: ${{ matrix.extended_timeout && 180 || 90 }}
         env:
           RUST_VERSION: ${{ steps.tools.outputs.rust }}
         run: bun scripts/alpha-build.ts build

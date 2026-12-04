@@ -210,6 +210,11 @@ async function build(): Promise<void> {
   const tests = ["--", "cargo", `+${rust}`, "test", "--locked", "--release"];
   const log = await open(nodePath.join(state, "build.log"), "wx", 0o600);
   try {
+    if (target.system === "win32" && target.desktop) {
+      console.log("Fetch and verify the Windows CEF SDK.");
+      await log.appendFile("Fetch and verify the Windows CEF SDK.\n");
+      await command("just", ["desktop-cef", "fetch"], root, log);
+    }
     console.log("Run native CLI tests.");
     await log.appendFile("Run native CLI tests.\n");
     await command(
